@@ -1,4 +1,4 @@
-FROM registry:3
+FROM registry:3.1.5
 ARG VERSION
 ENV VERSION=$VERSION
 ARG CONFIG_FILE=config.yml

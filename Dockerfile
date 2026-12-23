@@ -1,4 +1,4 @@
-FROM nginx:alpine
+FROM nginx:1.31.11-alpine
 ARG VERSION
 ENV VERSION=$VERSION
 RUN apk add --no-cache apache2-utils gettext

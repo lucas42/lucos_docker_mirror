@@ -1,4 +1,4 @@
-FROM python:3.15-alpine
+FROM python:3.15.3-alpine
 ARG VERSION
 ENV VERSION=$VERSION
 WORKDIR /app
