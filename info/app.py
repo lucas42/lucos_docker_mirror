@@ -52,6 +52,20 @@ def _check_disk():
         return {"ok": False, "techDetail": str(e)}
 
 
+def _lines_reversed(f, block_size=8192):
+    """Yield a binary file's lines last-first, reading only as far back as the caller consumes."""
+    pos = f.seek(0, os.SEEK_END)
+    partial = b""
+    while pos > 0:
+        step = min(block_size, pos)
+        pos -= step
+        f.seek(pos)
+        lines = (f.read(step) + partial).split(b"\n")
+        partial = lines.pop(0)  # may continue into the previous block
+        yield from reversed(lines)
+    yield partial
+
+
 def _metric_pull_rate():
     """Count blob GET requests served in the last 5 minutes from the nginx access log.
 
@@ -65,9 +79,9 @@ def _metric_pull_rate():
         st = os.stat(LOG_PATH)
         if not stat.S_ISREG(st.st_mode):
             return 0
-        with open(LOG_PATH) as f:
-            for line in f:
-                parts = line.split(" ", 1)
+        with open(LOG_PATH, "rb") as f:
+            for line in _lines_reversed(f):
+                parts = line.split(b" ", 1)
                 if len(parts) < 2:
                     continue
                 try:
@@ -75,8 +89,8 @@ def _metric_pull_rate():
                 except ValueError:
                     continue
                 if ts < cutoff:
-                    continue
-                if '"GET /v2/' in parts[1] and "/blobs/" in parts[1]:
+                    break  # the log is chronological, so everything earlier is older too
+                if b'"GET /v2/' in parts[1] and b"/blobs/" in parts[1]:
                     count += 1
     except (FileNotFoundError, OSError):
         return 0
