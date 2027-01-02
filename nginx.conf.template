@@ -8,6 +8,7 @@ http {
         listen ${PORT};
 
         location = /_info {
+            access_log off;
             proxy_pass http://info:8000/_info;
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;
